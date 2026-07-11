@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Himalayan Highway Restaurant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+/* ===================== TOKENS ===================== */
+:root{
+  --bg: #F7F3E9;
+  --bg-alt: #EFE7D6;
+  --ink: #241C15;
+  --ink-soft: #55493B;
+  --pine: #1F2D26;
+  --pine-light: #2C4137;
+  --brick: #A83A32;
+  --brick-dark: #832A24;
+  --marigold: #E3A62F;
+  --marigold-light: #F2C662;
+  --sky: #3E6E8E;
+  --paper: #FFFDF8;
+  --line: #D9CDB4;
+  --ok: #3F7D4A;
+  --warn: #C08A1E;
+  --bad: #A83A32;
+  --font-display: 'Fraunces', serif;
+  --font-body: 'Work Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius: 14px;
+}
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;display:block;}
+h1,h2,h3,h4{font-family:var(--font-display);margin:0 0 .4em;color:var(--pine);font-weight:700;}
+a{color:inherit;}
+button{font-family:var(--font-body);cursor:pointer;}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px;}
+.mono{font-family:var(--font-mono);}
+.section{display:none;}
+.section.active{display:block;animation:fadeIn .4s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px;}
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:.72rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--brick);
+  display:flex;align-items:center;gap:8px;
+  margin-bottom:10px;
+}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--brick);display:inline-block;}
+
+/* ===================== HIGHWAY DIVIDER (signature) ===================== */
+.highway{
+  height:14px;
+  background:repeating-linear-gradient(90deg,var(--pine) 0 26px, transparent 26px 40px);
+  position:relative;
+  margin:0;
+}
+.highway::before,.highway::after{
+  content:"";position:absolute;top:0;bottom:0;width:100%;
+}
+.highway-strip{
+  height:6px;
+  background:var(--marigold);
+  border-top:1px solid var(--pine);
+  border-bottom:1px solid var(--pine);
+}
+
+/* ===================== NAV ===================== */
+header.top{
+  position:sticky;top:0;z-index:40;
+  background:var(--pine);
+  color:var(--bg);
+  border-bottom:3px solid var(--marigold);
+}
+.navbar{
+  max-width:1120px;margin:0 auto;padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--bg);}
+.brand svg{flex-shrink:0;}
+.brand-text{font-family:var(--font-display);font-weight:700;font-size:1.25rem;line-height:1.1;}
+.brand-text small{display:block;font-family:var(--font-mono);font-size:.6rem;letter-spacing:.12em;color:var(--marigold-light);font-weight:400;text-transform:uppercase;}
+nav.routes{display:flex;gap:4px;flex-wrap:wrap;}
+nav.routes button{
+  background:transparent;border:none;color:var(--bg);
+  font-family:var(--font-mono);font-size:.82rem;letter-spacing:.03em;
+  padding:8px 14px;border-radius:999px;transition:background .2s,color .2s;
+  text-transform:uppercase;
+}
+nav.routes button:hover{background:var(--pine-light);}
+nav.routes button.active{background:var(--marigold);color:var(--pine);font-weight:700;}
+.admin-link{opacity:.7;font-size:.72rem !important;}
+
+/* ===================== HERO ===================== */
+.hero{
+  background:linear-gradient(180deg,var(--pine) 0%, var(--pine-light) 60%, var(--bg) 100%);
+  color:var(--bg);
+  padding:70px 0 0;
+  position:relative;
+  overflow:hidden;
+}
+.hero .wrap{position:relative;z-index:2;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;}
+.hero h1{color:#fff;font-size:clamp(2.4rem,5vw,3.6rem);line-height:1.02;margin-bottom:.3em;}
+.hero h1 em{font-style:italic;color:var(--marigold-light);}
+.hero p.lede{color:#E7E0CE;font-size:1.08rem;max-width:46ch;margin-bottom:1.6em;}
+.hero .badges{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1.8em;}
+.hero .badge{
+  font-family:var(--font-mono);font-size:.74rem;letter-spacing:.05em;
+  border:1px solid rgba(255,255,255,.3);padding:6px 12px;border-radius:999px;color:#EFE7D6;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  border:none;padding:13px 24px;border-radius:999px;
+  font-weight:700;font-size:.95rem;text-decoration:none;
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.btn:hover{transform:translateY(-2px);}
+.btn-primary{background:var(--marigold);color:var(--pine);box-shadow:0 6px 0 var(--brick-dark);}
+.btn-primary:hover{box-shadow:0 4px 0 var(--brick-dark);}
+.btn-outline{background:transparent;border:2px solid rgba(255,255,255,.5);color:#fff;}
+.btn-ghost{background:var(--paper);border:2px solid var(--line);color:var(--ink);}
+.btn-danger{background:var(--bad);color:#fff;}
+.btn-ok{background:var(--ok);color:#fff;}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.hero-art{position:relative;height:280px;}
+.hero-art svg{width:100%;height:100%;}
+
+/* ===================== SECTIONS GENERIC ===================== */
+.section-head{padding:56px 0 8px;text-align:left;}
+.section-head p{color:var(--ink-soft);max-width:60ch;}
+.pad{padding:40px 0 70px;}
+
+/* Mile marker stat cards (About) */
+.mile-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:30px 0;}
+.mile{
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;position:relative;
+}
+.mile::before{
+  content:attr(data-mark);
+  font-family:var(--font-mono);font-size:.7rem;color:var(--marigold);
+  background:var(--pine);padding:2px 8px;border-radius:999px;
+  position:absolute;top:-11px;left:16px;
+}
+.mile h3{font-size:1.6rem;margin-bottom:2px;}
+.mile span{color:var(--ink-soft);font-size:.85rem;}
+
+.about-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:start;}
+.hours-card{background:var(--pine);color:var(--bg);border-radius:var(--radius);padding:24px;}
+.hours-card h3{color:#fff;}
+.hours-row{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.85rem;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.2);}
+.hours-row:last-child{border-bottom:none;}
+.map-embed{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);margin-top:16px;height:220px;}
+.map-embed iframe{width:100%;height:100%;border:0;}
+
+/* Members */
+.crew-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px;}
+.crew-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:20px;text-align:center;}
+.crew-card img{width:88px;height:88px;border-radius:50%;margin:0 auto 12px;border:3px solid var(--marigold);object-fit:cover;}
+.crew-card h4{margin-bottom:2px;font-size:1.05rem;}
+.crew-role{font-family:var(--font-mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--brick);margin-bottom:8px;display:block;}
+.crew-card p{font-size:.87rem;color:var(--ink-soft);margin:0;}
+
+/* ===================== ORDER PAGE ===================== */
+.order-layout{display:grid;grid-template-columns:1fr 340px;gap:32px;align-items:start;}
+.cat-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;}
+.cat-tabs button{
+  background:var(--paper);border:1px solid var(--line);padding:8px 16px;border-radius:999px;
+  font-family:var(--font-mono);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;
+}
+.cat-tabs button.active{background:var(--pine);color:#fff;border-color:var(--pine);}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;}
+.food-card{
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;display:flex;flex-direction:column;
+}
+.food-photo{aspect-ratio:4/3;overflow:hidden;background:var(--bg-alt);}
+.food-photo img{width:100%;height:100%;object-fit:cover;}
+.food-body{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1;}
+.food-title-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+.food-title-row h4{margin:0;font-size:1.02rem;}
+.price{font-family:var(--font-mono);font-weight:700;color:var(--brick);white-space:nowrap;}
+.food-desc{font-size:.83rem;color:var(--ink-soft);margin:0;}
+.field-row label{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);display:block;margin-bottom:4px;font-family:var(--font-mono);}
+select,input[type=text],input[type=tel],input[type=number],textarea{
+  width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+  font-family:var(--font-body);font-size:.9rem;background:#fff;color:var(--ink);
+}
+textarea{resize:vertical;min-height:56px;}
+.extras-list{display:flex;flex-wrap:wrap;gap:8px;}
+.extras-list label{
+  display:flex;align-items:center;gap:6px;font-size:.78rem;
+  background:var(--bg-alt);padding:5px 10px;border-radius:999px;border:1px solid var(--line);
+}
+.qty-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+.stepper button{background:var(--bg-alt);border:none;width:30px;height:30px;font-size:1rem;}
+.stepper span{width:32px;text-align:center;font-family:var(--font-mono);}
+.add-cart-btn{background:var(--brick);color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;font-size:.85rem;}
+.add-cart-btn:hover{background:var(--brick-dark);}
+
+/* Cart panel (ticket style - signature element) */
+.cart-panel{
+  position:sticky;top:100px;
+  background:var(--paper);
+  border-radius:var(--radius);
+  border:1px solid var(--line);
+  padding:0;
+  box-shadow:0 10px 30px rgba(31,45,38,.08);
+}
+.ticket-head{
+  background:var(--pine);color:#fff;padding:16px 20px;border-radius:var(--radius) var(--radius) 0 0;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.ticket-head h3{color:#fff;margin:0;font-size:1.05rem;}
+.ticket-head span{font-family:var(--font-mono);font-size:.72rem;color:var(--marigold-light);}
+.perforation{
+  height:0;border-top:2px dashed var(--line);position:relative;margin:0 16px;
+}
+.cart-body{padding:16px 20px;max-height:280px;overflow-y:auto;}
+.cart-empty{color:var(--ink-soft);font-size:.85rem;text-align:center;padding:20px 0;}
+.cart-item{border-bottom:1px dashed var(--line);padding:10px 0;font-size:.85rem;}
+.cart-item:last-child{border-bottom:none;}
+.cart-item-top{display:flex;justify-content:space-between;font-weight:600;}
+.cart-item-meta{color:var(--ink-soft);font-size:.76rem;margin-top:2px;}
+.cart-item-remove{background:none;border:none;color:var(--brick);font-size:.74rem;text-decoration:underline;padding:2px 0;}
+.cart-total-row{
+  display:flex;justify-content:space-between;padding:16px 20px;
+  font-family:var(--font-mono);font-weight:700;font-size:1.05rem;
+  border-top:2px dashed var(--line);
+}
+.cart-actions{padding:0 20px 20px;}
+.cart-actions .btn{width:100%;justify-content:center;}
+
+/* Checkout form */
+#checkoutForm{margin-top:20px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:24px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.pay-toggle{display:flex;gap:10px;margin-bottom:18px;}
+.pay-toggle label{
+  flex:1;border:2px solid var(--line);border-radius:10px;padding:14px;text-align:center;
+  font-family:var(--font-mono);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;
+  cursor:pointer;transition:.15s;
+}
+.pay-toggle input{display:none;}
+.pay-toggle input:checked + span{color:var(--pine);}
+.pay-toggle label:has(input:checked){border-color:var(--marigold);background:#FCF3DD;}
+.online-block{border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:14px 0;background:var(--bg-alt);}
+.esewa-box{
+  display:flex;gap:18px;align-items:center;flex-wrap:wrap;
+  background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;
+}
+.esewa-qr{
+  width:150px;height:150px;flex-shrink:0;border-radius:8px;overflow:hidden;
+  background:repeating-conic-gradient(#60BB46 0% 25%, #4a9636 0% 50%) 0 0/20px 20px;
+  border:4px solid #60BB46;position:relative;
+}
+.esewa-qr .qr-inner{
+  position:absolute;inset:10px;background:#fff;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;text-align:center;font-family:var(--font-mono);font-size:.62rem;color:#333;padding:6px;
+}
+.esewa-label{font-weight:700;color:#60BB46;font-family:var(--font-display);font-size:1.1rem;}
+.map-box{height:240px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin-top:8px;}
+.loc-actions{display:flex;gap:10px;margin:10px 0;align-items:center;flex-wrap:wrap;}
+.loc-readout{font-family:var(--font-mono);font-size:.76rem;color:var(--ink-soft);}
+.file-drop{
+  border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;background:#fff;
+}
+.file-drop input{margin-top:8px;}
+#proofPreview{max-width:160px;margin-top:10px;border-radius:8px;border:1px solid var(--line);display:none;}
+.hint{font-size:.76rem;color:var(--ink-soft);margin-top:6px;}
+.confirm-ticket{
+  background:var(--paper);border:2px dashed var(--brick);border-radius:var(--radius);
+  padding:26px;text-align:center;margin-top:20px;
+}
+.confirm-ticket h3{color:var(--brick);}
+.confirm-id{font-family:var(--font-mono);font-size:1.3rem;background:var(--pine);color:var(--marigold-light);
+  display:inline-block;padding:8px 18px;border-radius:8px;margin:10px 0;}
+
+/* ===================== ADMIN ===================== */
+.admin-login{max-width:380px;margin:60px auto;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:30px;text-align:center;}
+.admin-login .lock{font-size:2rem;margin-bottom:8px;}
+.admin-topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;}
+.status-tabs{display:flex;gap:8px;flex-wrap:wrap;}
+.status-tabs button{
+  background:var(--paper);border:1px solid var(--line);padding:7px 14px;border-radius:999px;
+  font-family:var(--font-mono);font-size:.75rem;text-transform:uppercase;
+}
+.status-tabs button.active{background:var(--pine);color:#fff;border-color:var(--pine);}
+.order-card{
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;margin-bottom:16px;position:relative;
+}
+.order-card::before{
+  content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:4px;border-radius:4px;
+}
+.order-card.pending::before{background:var(--warn);}
+.order-card.accepted::before{background:var(--ok);}
+.order-card.declined::before{background:var(--bad);}
+.order-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+.order-id{font-family:var(--font-mono);font-weight:700;color:var(--pine);}
+.order-time{font-family:var(--font-mono);font-size:.72rem;color:var(--ink-soft);}
+.pill{font-family:var(--font-mono);font-size:.7rem;text-transform:uppercase;padding:3px 10px;border-radius:999px;font-weight:700;}
+.pill.pending{background:#FCF0D6;color:var(--warn);}
+.pill.accepted{background:#E1F1E3;color:var(--ok);}
+.pill.declined{background:#F6DEDC;color:var(--bad);}
+.order-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;}
+.order-items{font-size:.85rem;}
+.oi{border-bottom:1px dashed var(--line);padding:6px 0;display:flex;justify-content:space-between;gap:10px;}
+.oi:last-child{border-bottom:none;}
+.oi-meta{color:var(--ink-soft);font-size:.76rem;}
+.order-side p{margin:4px 0;font-size:.85rem;}
+.order-side strong{color:var(--pine);}
+.proof-thumb{width:90px;border-radius:8px;border:1px solid var(--line);margin-top:6px;cursor:pointer;}
+.order-actions{display:flex;gap:10px;margin-top:16px;}
+.order-actions .btn{padding:9px 18px;font-size:.85rem;}
+.notif-log{
+  margin-top:30px;background:var(--pine);color:var(--bg);border-radius:var(--radius);padding:18px 20px;
+  font-family:var(--font-mono);font-size:.78rem;max-height:220px;overflow-y:auto;
+}
+.notif-log h4{color:var(--marigold-light);font-family:var(--font-mono);text-transform:uppercase;font-size:.75rem;letter-spacing:.08em;}
+.notif-entry{border-bottom:1px solid rgba(255,255,255,.12);padding:6px 0;}
+.notif-entry:last-child{border-bottom:none;}
+.empty-state{text-align:center;padding:50px 20px;color:var(--ink-soft);}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--pine);color:#fff;padding:12px 22px;border-radius:999px;
+  font-family:var(--font-mono);font-size:.82rem;box-shadow:0 8px 24px rgba(0,0,0,.25);
+  opacity:0;pointer-events:none;transition:.25s;z-index:100;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* Footer */
+footer{background:var(--pine);color:var(--bg);padding:36px 0;margin-top:40px;}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;align-items:center;}
+footer p{margin:0;font-size:.82rem;color:#CFC6AE;}
+.foot-links{display:flex;gap:16px;}
+.foot-links a{font-family:var(--font-mono);font-size:.76rem;text-decoration:none;color:#CFC6AE;}
+.foot-links a:hover{color:var(--marigold-light);}
+
+/* modal for proof image */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;}
+.modal-bg.show{display:flex;}
+.modal-bg img{max-width:90vw;max-height:85vh;border-radius:10px;}
+.modal-close{position:absolute;top:20px;right:24px;background:#fff;border:none;border-radius:50%;width:36px;height:36px;font-size:1.2rem;}
+
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:1fr;}
+  .hero-art{height:180px;}
+  .order-layout{grid-template-columns:1fr;}
+  .cart-panel{position:static;}
+  .about-grid{grid-template-columns:1fr;}
+  .form-grid{grid-template-columns:1fr;}
+  .order-grid{grid-template-columns:1fr;}
+  nav.routes{width:100%;justify-content:flex-start;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== NAV ===================== -->
+<header class="top">
+  <div class="navbar">
+    <a href="#" class="brand" data-nav="home">
+      <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+        <path d="M4 36L16 14L22 24L28 12L44 36H4Z" fill="#E3A62F"/>
+        <path d="M16 14L22 24L19 29L11 29L16 14Z" fill="#F2C662"/>
+        <circle cx="34" cy="14" r="4" fill="#F7F3E9"/>
+      </svg>
+      <span class="brand-text">Himalayan Highway<small>Restaurant &amp; Kitchen</small></span>
+    </a>
+    <nav class="routes" id="mainNav">
+      <button data-nav="home" class="active">Home</button>
+      <button data-nav="about">About</button>
+      <button data-nav="members">Members</button>
+      <button data-nav="order">Order</button>
+      <button data-nav="admin" class="admin-link">Admin</button>
+    </nav>
+  </div>
+</header>
+<div class="highway"></div>
+<div class="highway-strip"></div>
+
+<!-- ===================== HOME ===================== -->
+<section class="section active" id="home">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow" style="color:var(--marigold-light)">Mile 0 · Kathmandu Highway</div>
+        <h1>Trail food, <em>trailside soul.</em></h1>
+        <p class="lede">Himalayan Highway Restaurant serves handmade momo, slow-simmered dal bhat, and highway-style thukpa &mdash; recipes carried down from the mountain passes to your table.</p>
+        <div class="badges">
+          <span class="badge">Open daily · 8AM–9PM</span>
+          <span class="badge">eSewa &amp; Cash on Delivery</span>
+          <span class="badge">Live order tracking</span>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <button class="btn btn-primary" data-nav="order">View Menu &amp; Order →</button>
+          <button class="btn btn-outline" data-nav="about">Our Story</button>
+        </div>
+      </div>
+      <div class="hero-art">
+        <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="0,300 60,120 130,220 190,80 260,220 320,140 400,300" fill="#F7F3E9" opacity="0.9"/>
+          <polygon points="0,300 60,160 130,240 190,140 260,240 320,180 400,300" fill="#E7E0CE" opacity="0.7"/>
+          <line x1="0" y1="300" x2="400" y2="300" stroke="#E3A62F" stroke-width="6" stroke-dasharray="14 10"/>
+        </svg>
+      </div>
+    </div>
+    <div style="height:30px;"></div>
+  </div>
+
+  <div class="wrap pad">
+    <div class="section-head" style="padding-top:0;">
+      <div class="eyebrow">Why travelers stop here</div>
+      <h2>A highway kitchen, run like a mountain home</h2>
+    </div>
+    <div class="mile-row">
+      <div class="mile" data-mark="MILE 1"><h3>100% Fresh</h3><span>Dough &amp; dumplings made every morning</span></div>
+      <div class="mile" data-mark="MILE 2"><h3>Est. 2018</h3><span>Serving the highway for 8 seasons</span></div>
+      <div class="mile" data-mark="MILE 3"><h3>eSewa Ready</h3><span>Pay online or cash on delivery</span></div>
+      <div class="mile" data-mark="MILE 4"><h3>4.8★ Rated</h3><span>By travelers &amp; locals alike</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ABOUT ===================== -->
+<section class="section" id="about">
+  <div class="wrap pad">
+    <div class="section-head" style="padding-top:20px;">
+      <div class="eyebrow">The Story</div>
+      <h2>From a tea-stall on the highway to your table</h2>
+      <p>Himalayan Highway Restaurant began as a single steaming pot of momo served to bus drivers and porters on the Kathmandu&ndash;Pokhara route. Today we still cook the same way: fresh dough, slow-simmered broths, and spice blends carried down from the hills. Every dish on our menu has a story &mdash; ask our crew about it.</p>
+    </div>
+
+    <div class="about-grid">
+      <div>
+        <h3>Why we're different</h3>
+        <p style="color:var(--ink-soft)">We source vegetables from nearby highland farms, grind our own spice blends weekly, and hand-fold every momo to order. Our thukpa broth simmers for six hours before service &mdash; no shortcuts, no powders.</p>
+        <div class="map-embed">
+          <iframe src="https://www.openstreetmap.org/export/embed.html?bbox=85.28%2C27.68%2C85.36%2C27.73&layer=mapnik&marker=27.7050%2C85.3200" loading="lazy" title="Restaurant location map"></iframe>
+        </div>
+        <p class="hint">Map is illustrative &mdash; update the embed coordinates to your restaurant's exact address.</p>
+      </div>
+      <div class="hours-card">
+        <h3>Visit Us</h3>
+        <div class="hours-row"><span>Address</span><span>Highway Chowk, Kathmandu</span></div>
+        <div class="hours-row"><span>Phone</span><span>+977-98XXXXXXXX</span></div>
+        <div class="hours-row"><span>Mon–Fri</span><span>8:00 AM – 9:00 PM</span></div>
+        <div class="hours-row"><span>Sat–Sun</span><span>7:30 AM – 10:00 PM</span></div>
+        <div class="hours-row"><span>Seating</span><span>60 guests</span></div>
+        <div class="hours-row"><span>Parking</span><span>Highway-side, free</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== MEMBERS ===================== -->
+<section class="section" id="members">
+  <div class="wrap pad">
+    <div class="section-head" style="padding-top:20px;">
+      <div class="eyebrow">The Crew</div>
+      <h2>The hands behind every plate</h2>
+      <p>Replace these placeholder profiles with your own team photos and bios.</p>
+    </div>
+    <div class="crew-grid" id="crewGrid"></div>
+  </div>
+</section>
+
+<!-- ===================== ORDER ===================== -->
+<section class="section" id="order">
+  <div class="wrap pad">
+    <div class="section-head" style="padding-top:20px;">
+      <div class="eyebrow">Order Online</div>
+      <h2>Build your plate</h2>
+      <p>Pick a dish, set your spice level and extras, then send it to our kitchen.</p>
+    </div>
+
+    <div class="cat-tabs" id="catTabs"></div>
+
+    <div class="order-layout">
+      <div>
+        <div class="menu-grid" id="menuGrid"></div>
+      </div>
+
+      <div>
+        <div class="cart-panel">
+          <div class="ticket-head">
+            <h3>Your Ticket</h3>
+            <span id="cartCount">0 items</span>
+          </div>
+          <div class="perforation"></div>
+          <div class="cart-body" id="cartBody">
+            <div class="cart-empty">No items yet &mdash; add something tasty!</div>
+          </div>
+          <div class="cart-total-row"><span>Total</span><span class="mono" id="cartTotal">Rs 0</span></div>
+          <div class="cart-actions">
+            <button class="btn btn-primary" id="checkoutBtn" disabled>Proceed to Checkout</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECKOUT FORM -->
+    <form id="checkoutForm" style="display:none;">
+      <h3>Delivery &amp; Payment Details</h3>
+      <div class="form-grid">
+        <div class="field-row">
+          <label for="custName">Full name</label>
+          <input type="text" id="custName" required placeholder="e.g. Sita Gurung">
+        </div>
+        <div class="field-row">
+          <label for="custPhone">Contact number</label>
+          <input type="tel" id="custPhone" required placeholder="98XXXXXXXX">
+        </div>
+        <div class="field-row">
+          <label for="custEmail">Email address</label>
+          <input type="email" id="custEmail" required placeholder="you@example.com">
+        </div>
+      </div>
+      <p class="hint" style="margin-top:-8px;margin-bottom:16px;">We'll email your order confirmation, and let you know by email once the restaurant accepts or declines it.</p>
+
+      <label style="font-family:var(--font-mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);">Payment method</label>
+      <div class="pay-toggle">
+        <label><input type="radio" name="payMethod" value="online" checked><span>💳 Pay Online (eSewa)</span></label>
+        <label><input type="radio" name="payMethod" value="cod"><span>💵 Cash on Delivery</span></label>
+      </div>
+
+      <div class="online-block" id="onlineBlock">
+        <div class="esewa-box">
+          <div class="esewa-qr"><div class="qr-inner">Replace with<br>your real<br>eSewa merchant<br>QR image</div></div>
+          <div>
+            <div class="esewa-label">eSewa</div>
+            <p style="margin:4px 0 0;font-size:.85rem;color:var(--ink-soft);">Scan this QR code from your eSewa app and pay the total shown on your ticket. Then upload your payment screenshot below.</p>
+          </div>
+        </div>
+        <div class="field-row">
+          <label for="proofUpload">Upload payment screenshot</label>
+          <div class="file-drop">
+            📎 <input type="file" id="proofUpload" accept="image/*">
+            <img id="proofPreview" alt="Payment proof preview">
+          </div>
+          <p class="hint">Required for online payments &mdash; admin will verify this before accepting your order.</p>
+        </div>
+      </div>
+
+      <div class="field-row" style="margin-top:6px;">
+        <label>Delivery location</label>
+        <div class="loc-actions">
+          <button type="button" class="btn btn-ghost" id="useMyLocation">📍 Use my current location</button>
+          <span class="loc-readout" id="locReadout">No location selected — click the map or use the button.</span>
+        </div>
+        <div class="map-box" id="orderMap"></div>
+      </div>
+
+      <div class="field-row" style="margin-top:14px;">
+        <label for="addressNote">Address / landmark note (optional)</label>
+        <textarea id="addressNote" placeholder="e.g. Blue gate near Highway Chowk bus stop"></textarea>
+      </div>
+
+      <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary">Place Order</button>
+        <button type="button" class="btn btn-ghost" id="cancelCheckout">Back to menu</button>
+      </div>
+    </form>
+
+    <div class="confirm-ticket" id="confirmTicket" style="display:none;">
+      <div class="eyebrow" style="justify-content:center;">Order received</div>
+      <h3>Thank you, your ticket is in the kitchen!</h3>
+      <div class="confirm-id" id="confirmId">#HHR-0000</div>
+      <p style="color:var(--ink-soft);">We'll email you once the restaurant accepts or declines your order.</p>
+      <button class="btn btn-outline" style="background:var(--pine);color:#fff;margin-top:10px;" data-nav="home">Back to Home</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ADMIN ===================== -->
+<section class="section" id="admin">
+  <div class="wrap pad">
+
+    <div id="adminLoginView">
+      <div class="admin-login">
+        <div class="lock">🔒</div>
+        <h3>Admin Panel</h3>
+        <p style="color:var(--ink-soft);font-size:.88rem;">Enter the admin password to review and manage orders.</p>
+        <div class="field-row" style="text-align:left;margin:16px 0;">
+          <label for="adminPass">Password</label>
+          <input type="text" id="adminPass" placeholder="Enter password" autocomplete="off">
+        </div>
+        <button class="btn btn-primary" id="adminLoginBtn" style="width:100%;justify-content:center;">Log In</button>
+        <p class="hint" id="adminLoginError" style="color:var(--bad);"></p>
+        <p class="hint">Default demo password: <b>Highway@2026</b> &mdash; change it in the code before going live.</p>
+      </div>
+    </div>
+
+    <div id="adminDashView" style="display:none;">
+      <div class="admin-topbar">
+        <div>
+          <div class="eyebrow">Kitchen Control</div>
+          <h2 style="margin:0;">Order Dashboard</h2>
+          <p class="hint" id="storageReadout" style="margin-top:6px;">—</p>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <span class="badge" style="border-color:var(--line);color:var(--ok);background:#E1F1E3;border-radius:999px;padding:6px 12px;font-family:var(--font-mono);font-size:.72rem;">🟢 Live · refreshing every 1s</span>
+          <button class="btn btn-ghost" id="adminLogoutBtn">Log out</button>
+        </div>
+      </div>
+
+      <div class="status-tabs" id="statusTabs">
+        <button data-status="all" class="active">All</button>
+        <button data-status="pending">Pending</button>
+        <button data-status="accepted">Accepted</button>
+        <button data-status="declined">Declined</button>
+      </div>
+
+      <div id="ordersList"></div>
+
+      <div class="notif-log">
+        <h4>📨 Notification Log (simulated SMS)</h4>
+        <div id="notifLog"><div class="notif-entry">No notifications sent yet.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- image preview modal -->
+<div class="modal-bg" id="proofModal">
+  <button class="modal-close" id="proofModalClose">✕</button>
+  <img id="proofModalImg" alt="Payment proof">
+</div>
+
+<div id="toast"></div>
+
+<footer>
+  <div class="wrap">
+    <p>© <span id="year"></span> Himalayan Highway Restaurant. All rights reserved.</p>
+    <div class="foot-links">
+      <a href="#" data-nav="home">Home</a>
+      <a href="#" data-nav="about">About</a>
+      <a href="#" data-nav="order">Order</a>
+      <a href="#" data-nav="admin">Admin</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script>
+/* =====================================================================
+   HIMALAYAN HIGHWAY RESTAURANT — APP LOGIC
+   Data is persisted in localStorage so the demo works without a backend.
+   For production, replace the STORAGE and SMS sections with real
+   server / database / SMS-gateway calls (see README.md).
+   ===================================================================== */
+
+document.getElementById('year').textContent = new Date().getFullYear();
+
+/* ---------- CONFIG ---------- */
+const ADMIN_PASSWORD = "Highway@2026"; // TODO: change before going live
+
+/* EmailJS config — used to send REAL accept/decline emails straight from
+   the browser (no backend server required). Sign up free at
+   https://www.emailjs.com, then fill these three values in.
+   Leave them as "YOUR_..." to keep running in demo/simulated mode. */
+const EMAILJS_PUBLIC_KEY  = "YOUR_EMAILJS_PUBLIC_KEY";
+const EMAILJS_SERVICE_ID  = "YOUR_EMAILJS_SERVICE_ID";
+const EMAILJS_TEMPLATE_ID = "YOUR_EMAILJS_TEMPLATE_ID";
+const EMAIL_LIVE = EMAILJS_PUBLIC_KEY !== "YOUR_EMAILJS_PUBLIC_KEY"
+                 && EMAILJS_SERVICE_ID !== "YOUR_EMAILJS_SERVICE_ID"
+                 && EMAILJS_TEMPLATE_ID !== "YOUR_EMAILJS_TEMPLATE_ID";
+if(EMAIL_LIVE && window.emailjs){ emailjs.init(EMAILJS_PUBLIC_KEY); }
+
+/* ---------- MENU DATA ---------- */
+const MENU = [
+  {id:'momo-chicken', name:'Chicken Momo', category:'momo', price:180,
+   img:'https://placehold.co/500x375/E3A62F/1F2D26?font=montserrat&text=Chicken+Momo',
+   desc:'Steamed dumplings with minced chicken & Himalayan spices.'},
+  {id:'momo-veg', name:'Vegetable Momo', category:'momo', price:150,
+   img:'https://placehold.co/500x375/E3A62F/1F2D26?font=montserrat&text=Veg+Momo',
+   desc:'Steamed dumplings with mixed vegetables & herbs.'},
+  {id:'momo-buff', name:'Buff Momo', category:'momo', price:170,
+   img:'https://placehold.co/500x375/E3A62F/1F2D26?font=montserrat&text=Buff+Momo',
+   desc:'Traditional steamed buffalo-meat momo, highway style.'},
+  {id:'main-dalbhat', name:'Dal Bhat Set', category:'main', price:280,
+   img:'https://placehold.co/500x375/A83A32/F7F3E9?font=montserrat&text=Dal+Bhat+Set',
+   desc:'Rice, lentil soup, seasonal vegetables, pickle & papad.'},
+  {id:'main-thukpa', name:'Sherpa Thukpa', category:'main', price:220,
+   img:'https://placehold.co/500x375/A83A32/F7F3E9?font=montserrat&text=Sherpa+Thukpa',
+   desc:'Hearty noodle soup with vegetables & choice of meat.'},
+  {id:'main-sekuwa', name:'Chicken Sekuwa', category:'main', price:320,
+   img:'https://placehold.co/500x375/A83A32/F7F3E9?font=montserrat&text=Chicken+Sekuwa',
+   desc:'Char-grilled marinated chicken skewers.'},
+  {id:'snacks-chowmein', name:'Veg Chowmein', category:'snacks', price:150,
+   img:'https://placehold.co/500x375/3E6E8E/F7F3E9?font=montserrat&text=Veg+Chowmein',
+   desc:'Stir-fried noodles with fresh vegetables.'},
+  {id:'snacks-pakauda', name:'Mixed Pakauda', category:'snacks', price:130,
+   img:'https://placehold.co/500x375/3E6E8E/F7F3E9?font=montserrat&text=Mixed+Pakauda',
+   desc:'Crispy vegetable fritters with tomato achar.'},
+  {id:'bev-tea', name:'Himalayan Milk Tea', category:'beverage', price:50,
+   img:'https://placehold.co/500x375/1F2D26/F2C662?font=montserrat&text=Milk+Tea',
+   desc:'Spiced milk tea, brewed the trail way.'},
+  {id:'bev-lassi', name:'Sweet Lassi', category:'beverage', price:90,
+   img:'https://placehold.co/500x375/1F2D26/F2C662?font=montserrat&text=Sweet+Lassi',
+   desc:'Chilled yogurt drink, lightly sweetened.'}
+];
+const CATEGORIES = [
+  {id:'all', label:'All'},
+  {id:'momo', label:'Momo'},
+  {id:'main', label:'Mains'},
+  {id:'snacks', label:'Snacks'},
+  {id:'beverage', label:'Beverages'}
+];
+const EXTRAS = ['Extra Chili','Extra Cheese','No Onion','No Garlic'];
+
+const CREW = [
+  {name:'Pemba Sherpa', role:'Head Chef', bio:'20 years cooking along the Kathmandu–Pokhara highway.', img:'https://placehold.co/200x200/E3A62F/1F2D26?text=PS'},
+  {name:'Anita Rai', role:'Sous Chef', bio:'Keeper of the family spice-blend recipes.', img:'https://placehold.co/200x200/A83A32/F7F3E9?text=AR'},
+  {name:'Bikash Thapa', role:'Restaurant Manager', bio:'Makes sure every ticket leaves the kitchen on time.', img:'https://placehold.co/200x200/3E6E8E/F7F3E9?text=BT'},
+  {name:'Sunita Gurung', role:'Front of House', bio:'First smile you see when you walk in the door.', img:'https://placehold.co/200x200/1F2D26/F2C662?text=SG'}
+];
+
+/* ---------- STORAGE HELPERS ---------- */
+const DB = {
+  getOrders(){ return JSON.parse(localStorage.getItem('hhr_orders') || '[]'); },
+  saveOrders(o){ localStorage.setItem('hhr_orders', JSON.stringify(o)); },
+  getNotifLog(){ return JSON.parse(localStorage.getItem('hhr_notif_log') || '[]'); },
+  saveNotifLog(l){ localStorage.setItem('hhr_notif_log', JSON.stringify(l)); }
+};
+
+/* ---------- TOAST ---------- */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+/* ---------- NAVIGATION ---------- */
+function goTo(sectionId){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(sectionId).classList.add('active');
+  document.querySelectorAll('#mainNav button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.nav === sectionId);
+  });
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(sectionId === 'admin'){
+    renderAdmin();
+    if(sessionStorage.getItem('hhr_admin_auth')==='true'){ renderStorageReadout(); startAdminAutoRefresh(); }
+  } else {
+    stopAdminAutoRefresh();
+  }
+  if(sectionId === 'order') setTimeout(()=>{ if(orderMap) orderMap.invalidateSize(); }, 150);
+}
+document.querySelectorAll('[data-nav]').forEach(el=>{
+  el.addEventListener('click', e=>{
+    e.preventDefault();
+    goTo(el.dataset.nav);
+  });
+});
+
+/* ---------- RENDER CREW ---------- */
+const crewGrid = document.getElementById('crewGrid');
+CREW.forEach(c=>{
+  crewGrid.insertAdjacentHTML('beforeend', `
+    <div class="crew-card">
+      <img src="${c.img}" alt="${c.name}">
+      <h4>${c.name}</h4>
+      <span class="crew-role">${c.role}</span>
+      <p>${c.bio}</p>
+    </div>`);
+});
+
+/* ---------- MENU RENDER ---------- */
+let activeCategory = 'all';
+const catTabs = document.getElementById('catTabs');
+CATEGORIES.forEach(c=>{
+  const btn = document.createElement('button');
+  btn.textContent = c.label;
+  btn.dataset.cat = c.id;
+  if(c.id==='all') btn.classList.add('active');
+  btn.addEventListener('click', ()=>{
+    activeCategory = c.id;
+    document.querySelectorAll('#catTabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderMenu();
+  });
+  catTabs.appendChild(btn);
+});
+
+const menuGrid = document.getElementById('menuGrid');
+function renderMenu(){
+  menuGrid.innerHTML = '';
+  const items = MENU.filter(i => activeCategory==='all' || i.category===activeCategory);
+  items.forEach(item=>{
+    const extrasHtml = EXTRAS.map(ex => `
+      <label><input type="checkbox" value="${ex}"> ${ex}</label>
+    `).join('');
+    const card = document.createElement('div');
+    card.className = 'food-card';
+    card.innerHTML = `
+      <div class="food-photo"><img src="${item.img}" alt="${item.name}" loading="lazy"></div>
+      <div class="food-body">
+        <div class="food-title-row"><h4>${item.name}</h4><span class="price mono">Rs ${item.price}</span></div>
+        <p class="food-desc">${item.desc}</p>
+        <div class="field-row">
+          <label>Spice level</label>
+          <select class="spiceSel">
+            <option>Mild</option><option selected>Medium</option><option>Hot</option><option>Extra Hot</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label>Extras</label>
+          <div class="extras-list">${extrasHtml}</div>
+        </div>
+        <div class="field-row">
+          <label>Special instructions</label>
+          <textarea class="notesField" placeholder="e.g. less oil, no coriander..."></textarea>
+        </div>
+        <div class="qty-row">
+          <div class="stepper">
+            <button type="button" class="qtyMinus">–</button>
+            <span class="qtyVal">1</span>
+            <button type="button" class="qtyPlus">+</button>
+          </div>
+          <button type="button" class="add-cart-btn">Add to Cart</button>
+        </div>
+      </div>
+    `;
+    const qtyVal = card.querySelector('.qtyVal');
+    card.querySelector('.qtyMinus').addEventListener('click', ()=>{
+      let v = parseInt(qtyVal.textContent); if(v>1) qtyVal.textContent = v-1;
+    });
+    card.querySelector('.qtyPlus').addEventListener('click', ()=>{
+      let v = parseInt(qtyVal.textContent); qtyVal.textContent = v+1;
+    });
+    card.querySelector('.add-cart-btn').addEventListener('click', ()=>{
+      const qty = parseInt(qtyVal.textContent);
+      const spice = card.querySelector('.spiceSel').value;
+      const notes = card.querySelector('.notesField').value.trim();
+      const extras = Array.from(card.querySelectorAll('.extras-list input:checked')).map(i=>i.value);
+      addToCart(item, qty, spice, extras, notes);
+      qtyVal.textContent = '1';
+      card.querySelector('.notesField').value = '';
+      card.querySelectorAll('.extras-list input').forEach(i=>i.checked=false);
+      toast(`${item.name} added to your ticket`);
+    });
+    menuGrid.appendChild(card);
+  });
+}
+renderMenu();
+
+/* ---------- CART ---------- */
+let cart = [];
+function addToCart(item, qty, spice, extras, notes){
+  cart.push({
+    uid: Date.now()+Math.random().toString(16).slice(2),
+    id:item.id, name:item.name, price:item.price, qty, spice, extras, notes,
+    subtotal: item.price*qty
+  });
+  renderCart();
+}
+function removeFromCart(uid){
+  cart = cart.filter(c=>c.uid!==uid);
+  renderCart();
+}
+function renderCart(){
+  const body = document.getElementById('cartBody');
+  const count = document.getElementById('cartCount');
+  const totalEl = document.getElementById('cartTotal');
+  const checkoutBtn = document.getElementById('checkoutBtn');
+  if(cart.length===0){
+    body.innerHTML = '<div class="cart-empty">No items yet — add something tasty!</div>';
+  } else {
+    body.innerHTML = cart.map(c=>`
+      <div class="cart-item">
+        <div class="cart-item-top"><span>${c.qty}× ${c.name}</span><span class="mono">Rs ${c.subtotal}</span></div>
+        <div class="cart-item-meta">Spice: ${c.spice}${c.extras.length? ' · '+c.extras.join(', '):''}${c.notes? ' · "'+c.notes+'"':''}</div>
+        <button class="cart-item-remove" data-uid="${c.uid}">Remove</button>
+      </div>
+    `).join('');
+    body.querySelectorAll('.cart-item-remove').forEach(b=>{
+      b.addEventListener('click', ()=>removeFromCart(b.dataset.uid));
+    });
+  }
+  const total = cart.reduce((s,c)=>s+c.subtotal,0);
+  count.textContent = `${cart.reduce((s,c)=>s+c.qty,0)} items`;
+  totalEl.textContent = `Rs ${total}`;
+  checkoutBtn.disabled = cart.length===0;
+}
+renderCart();
+
+/* ---------- CHECKOUT FLOW ---------- */
+const checkoutForm = document.getElementById('checkoutForm');
+const confirmTicket = document.getElementById('confirmTicket');
+document.getElementById('checkoutBtn').addEventListener('click', ()=>{
+  checkoutForm.style.display = 'block';
+  confirmTicket.style.display = 'none';
+  checkoutForm.scrollIntoView({behavior:'smooth', block:'start'});
+  setTimeout(()=>{ if(orderMap) orderMap.invalidateSize(); }, 200);
+});
+document.getElementById('cancelCheckout').addEventListener('click', ()=>{
+  checkoutForm.style.display = 'none';
+});
+
+/* pay method toggle */
+const onlineBlock = document.getElementById('onlineBlock');
+document.querySelectorAll('input[name="payMethod"]').forEach(r=>{
+  r.addEventListener('change', ()=>{
+    onlineBlock.style.display = document.querySelector('input[name="payMethod"]:checked').value === 'online' ? 'block' : 'none';
+  });
+});
+
+/* payment proof upload -> base64 preview */
+let proofBase64 = null;
+document.getElementById('proofUpload').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    proofBase64 = reader.result;
+    const img = document.getElementById('proofPreview');
+    img.src = proofBase64;
+    img.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+});
+
+/* ---------- MAP (Leaflet, no API key needed) ---------- */
+let orderMap, orderMarker;
+let selectedLoc = null;
+function initMap(){
+  orderMap = L.map('orderMap').setView([27.7050, 85.3200], 13); // default: Kathmandu
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(orderMap);
+  orderMap.on('click', (e)=> setLocation(e.latlng.lat, e.latlng.lng));
+}
+function setLocation(lat, lng){
+  selectedLoc = {lat, lng};
+  if(orderMarker){ orderMarker.setLatLng([lat,lng]); }
+  else { orderMarker = L.marker([lat,lng], {draggable:true}).addTo(orderMap); orderMarker.on('dragend', ()=>{
+      const p = orderMarker.getLatLng(); setLocation(p.lat, p.lng);
+    }); }
+  orderMap.setView([lat,lng], 15);
+  document.getElementById('locReadout').textContent = `Selected: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+document.getElementById('useMyLocation').addEventListener('click', ()=>{
+  if(!navigator.geolocation){ toast('Geolocation not supported on this device'); return; }
+  toast('Locating you...');
+  navigator.geolocation.getCurrentPosition(
+    pos => setLocation(pos.coords.latitude, pos.coords.longitude),
+    err => toast('Could not get location — please tap the map instead')
+  );
+});
+/* init map once order section is first shown */
+const orderNavBtn = document.querySelector('[data-nav="order"]');
+let mapInitialized = false;
+function ensureMap(){ if(!mapInitialized){ initMap(); mapInitialized = true; } }
+document.querySelectorAll('[data-nav="order"]').forEach(b=>b.addEventListener('click', ()=> setTimeout(ensureMap, 50)));
+
+/* ---------- SUBMIT ORDER ---------- */
+checkoutForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('custName').value.trim();
+  const phone = document.getElementById('custPhone').value.trim();
+  const email = document.getElementById('custEmail').value.trim();
+  const payMethod = document.querySelector('input[name="payMethod"]:checked').value;
+  const addressNote = document.getElementById('addressNote').value.trim();
+
+  if(!name || !phone || !email){ toast('Please enter your name, contact number, and email'); return; }
+  if(!/^[0-9+\-\s]{7,15}$/.test(phone)){ toast('Please enter a valid phone number'); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Please enter a valid email address'); return; }
+  if(!selectedLoc){ toast('Please select your delivery location on the map'); return; }
+  if(payMethod === 'online' && !proofBase64){ toast('Please upload your eSewa payment screenshot'); return; }
+
+  const orders = DB.getOrders();
+  const orderId = 'HHR-' + String(1000 + orders.length + 1);
+  const total = cart.reduce((s,c)=>s+c.subtotal,0);
+
+  const order = {
+    id: orderId,
+    timestamp: new Date().toISOString(),
+    name, phone, email, payMethod, addressNote,
+    location: selectedLoc,
+    items: cart,
+    total,
+    paymentProof: payMethod==='online' ? proofBase64 : null,
+    status: 'pending'
+  };
+  orders.unshift(order);
+  DB.saveOrders(orders);
+
+  document.getElementById('confirmId').textContent = '#' + orderId;
+  checkoutForm.style.display = 'none';
+  confirmTicket.style.display = 'block';
+  confirmTicket.scrollIntoView({behavior:'smooth'});
+
+  // reset cart & form
+  cart = []; renderCart();
+  checkoutForm.reset();
+  proofBase64 = null;
+  document.getElementById('proofPreview').style.display = 'none';
+  selectedLoc = null;
+  document.getElementById('locReadout').textContent = 'No location selected — click the map or use the button.';
+  if(orderMarker){ orderMap.removeLayer(orderMarker); orderMarker = null; }
+
+  toast(`Order ${orderId} placed! We'll email you once it's confirmed.`);
+});
+
+/* =====================================================================
+   ADMIN PANEL
+   ===================================================================== */
+document.getElementById('adminLoginBtn').addEventListener('click', tryAdminLogin);
+document.getElementById('adminPass').addEventListener('keydown', e=>{ if(e.key==='Enter') tryAdminLogin(); });
+
+function tryAdminLogin(){
+  const val = document.getElementById('adminPass').value;
+  const err = document.getElementById('adminLoginError');
+  if(val === ADMIN_PASSWORD){
+    sessionStorage.setItem('hhr_admin_auth','true');
+    err.textContent = '';
+    document.getElementById('adminPass').value='';
+    showAdminDash();
+  } else {
+    err.textContent = 'Incorrect password. Please try again.';
+  }
+}
+document.getElementById('adminLogoutBtn').addEventListener('click', ()=>{
+  sessionStorage.removeItem('hhr_admin_auth');
+  document.getElementById('adminDashView').style.display='none';
+  document.getElementById('adminLoginView').style.display='block';
+  stopAdminAutoRefresh();
+});
+
+function showAdminDash(){
+  document.getElementById('adminLoginView').style.display='none';
+  document.getElementById('adminDashView').style.display='block';
+  renderAdmin();
+  renderStorageReadout();
+  startAdminAutoRefresh();
+}
+function renderAdmin(){
+  if(sessionStorage.getItem('hhr_admin_auth')==='true'){
+    showAdminDashSilent();
+  }
+  renderNotifLog();
+}
+function showAdminDashSilent(){
+  document.getElementById('adminLoginView').style.display='none';
+  document.getElementById('adminDashView').style.display='block';
+  renderOrdersList();
+}
+
+let statusFilter = 'all';
+document.querySelectorAll('#statusTabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    statusFilter = btn.dataset.status;
+    document.querySelectorAll('#statusTabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderOrdersList();
+  });
+});
+
+function renderOrdersList(){
+  const list = document.getElementById('ordersList');
+  const orders = DB.getOrders().filter(o => statusFilter==='all' || o.status===statusFilter);
+  if(orders.length===0){
+    list.innerHTML = '<div class="empty-state">No orders here yet.</div>';
+    return;
+  }
+  list.innerHTML = orders.map(o=>{
+    const itemsHtml = o.items.map(it=>`
+      <div class="oi">
+        <div>
+          <div>${it.qty}× ${it.name}</div>
+          <div class="oi-meta">Spice: ${it.spice}${it.extras.length? ' · '+it.extras.join(', '):''}${it.notes? ' · "'+it.notes+'"':''}</div>
+        </div>
+        <div class="mono">Rs ${it.subtotal}</div>
+      </div>
+    `).join('');
+    const mapsLink = `https://www.google.com/maps?q=${o.location.lat},${o.location.lng}`;
+    const proofHtml = o.paymentProof
+      ? `<img src="${o.paymentProof}" class="proof-thumb" data-full="${o.paymentProof}" alt="Payment proof">`
+      : `<span style="color:var(--ink-soft);">— (Cash on delivery)</span>`;
+    return `
+    <div class="order-card ${o.status}" data-id="${o.id}">
+      <div class="order-top">
+        <div>
+          <span class="order-id">#${o.id}</span>
+          <div class="order-time">${new Date(o.timestamp).toLocaleString()}</div>
+        </div>
+        <span class="pill ${o.status}">${o.status}</span>
+      </div>
+      <div class="order-grid">
+        <div class="order-items">${itemsHtml}</div>
+        <div class="order-side">
+          <p><strong>Customer:</strong> ${o.name}</p>
+          <p><strong>Phone:</strong> ${o.phone}</p>
+          <p><strong>Email:</strong> ${o.email || '—'}</p>
+          <p><strong>Payment:</strong> ${o.payMethod === 'online' ? 'Pay Online (eSewa)' : 'Cash on Delivery'}</p>
+          <p><strong>Payment proof:</strong><br>${proofHtml}</p>
+          <p><strong>Location:</strong> <a href="${mapsLink}" target="_blank" rel="noopener">Open in Google Maps ↗</a></p>
+          ${o.addressNote ? `<p><strong>Note:</strong> ${o.addressNote}</p>` : ''}
+          <p><strong>Total:</strong> <span class="mono">Rs ${o.total}</span></p>
+        </div>
+      </div>
+      ${o.status==='pending' ? `
+      <div class="order-actions">
+        <button class="btn btn-ok accept-btn" data-id="${o.id}">✓ Accept</button>
+        <button class="btn btn-danger decline-btn" data-id="${o.id}">✕ Decline</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('.accept-btn').forEach(b=>b.addEventListener('click', ()=>setOrderStatus(b.dataset.id,'accepted')));
+  list.querySelectorAll('.decline-btn').forEach(b=>b.addEventListener('click', ()=>setOrderStatus(b.dataset.id,'declined')));
+  list.querySelectorAll('.proof-thumb').forEach(img=>img.addEventListener('click', ()=>openProofModal(img.dataset.full)));
+}
+
+function setOrderStatus(id, status){
+  const orders = DB.getOrders();
+  const order = orders.find(o=>o.id===id);
+  if(!order) return;
+  order.status = status;
+  DB.saveOrders(orders);
+  renderOrdersList();
+  sendCustomerNotification(order, status);
+  toast(`Order #${id} marked as ${status}`);
+}
+
+/* ---------- PROOF IMAGE MODAL ---------- */
+const proofModal = document.getElementById('proofModal');
+function openProofModal(src){
+  document.getElementById('proofModalImg').src = src;
+  proofModal.classList.add('show');
+}
+document.getElementById('proofModalClose').addEventListener('click', ()=>proofModal.classList.remove('show'));
+proofModal.addEventListener('click', e=>{ if(e.target===proofModal) proofModal.classList.remove('show'); });
+
+/* =====================================================================
+   EMAIL NOTIFICATION
+   Sends a real email to the customer the moment admin clicks Accept or
+   Decline — no backend server needed, using EmailJS
+   (https://www.emailjs.com, free tier available).
+
+   SETUP (see README.md for full walkthrough):
+   1. Create a free EmailJS account, connect your email (Gmail/Outlook/etc).
+   2. Create an Email Template with variables: {{to_email}}, {{to_name}},
+      {{subject}}, {{message}}.
+   3. Copy your Public Key, Service ID, and Template ID into the
+      EMAILJS_PUBLIC_KEY / EMAILJS_SERVICE_ID / EMAILJS_TEMPLATE_ID
+      constants near the top of this script.
+   Until those are filled in, the app runs in DEMO MODE: it just logs
+   the email that *would* be sent in the Notification Log below, so you
+   can see the full flow working before connecting a real account.
+   ===================================================================== */
+function sendCustomerNotification(order, status){
+  const subject = status === 'accepted'
+    ? `Your Himalayan Highway order #${order.id} was accepted!`
+    : `Update on your Himalayan Highway order #${order.id}`;
+  const message = status === 'accepted'
+    ? `Hi ${order.name}, your Himalayan Highway order #${order.id} (Rs ${order.total}) has been ACCEPTED and is being prepared. Thank you!`
+    : `Hi ${order.name}, we're sorry — your Himalayan Highway order #${order.id} could not be confirmed and has been DECLINED. Please contact us for details.`;
+  sendEmailViaService(order.email, order.name, subject, message);
+}
+
+function sendEmailViaService(toEmail, toName, subject, message){
+  if(!toEmail){ toast('This order has no email on file — cannot notify.'); return; }
+
+  if(EMAIL_LIVE && window.emailjs){
+    /* ---- LIVE MODE: sends a real email via EmailJS ---- */
+    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      to_email: toEmail,
+      to_name: toName,
+      subject: subject,
+      message: message
+    }).then(()=>{
+      logNotification(toEmail, subject, message, true);
+      toast(`📧 Email sent to ${toEmail}`);
+    }).catch(err=>{
+      console.error('EmailJS send failed:', err);
+      logNotification(toEmail, subject, message + ' [FAILED TO SEND — see console]', false);
+      toast(`⚠️ Email failed to send to ${toEmail}`);
+    });
+  } else {
+    /* ---- DEMO MODE (no EmailJS account connected yet) ---- */
+    logNotification(toEmail, subject, message, null);
+    toast(`📧 Email simulated to ${toEmail} (connect EmailJS for real delivery)`);
+  }
+}
+
+function logNotification(email, subject, message, sent){
+  const log = DB.getNotifLog();
+  log.unshift({time: new Date().toLocaleString(), email, subject, message, sent});
+  DB.saveNotifLog(log.slice(0,50));
+  renderNotifLog();
+}
+function renderNotifLog(){
+  const el = document.getElementById('notifLog');
+  if(!el) return;
+  const log = DB.getNotifLog();
+  if(log.length===0){ el.innerHTML = '<div class="notif-entry">No notifications sent yet.</div>'; return; }
+  el.innerHTML = log.map(n=>{
+    const tag = n.sent===true ? '✅ sent' : n.sent===false ? '❌ failed' : '🧪 simulated';
+    return `<div class="notif-entry">[${n.time}] ${tag} → ${n.email} — "${n.subject}"</div>`;
+  }).join('');
+}
+
+/* =====================================================================
+   ADMIN AUTO-REFRESH
+   Keeps the order list (and storage readout) live-updating every
+   second while the admin dashboard is open, so new orders and status
+   changes show up automatically without a manual page reload.
+   ===================================================================== */
+let adminRefreshTimer = null;
+function startAdminAutoRefresh(){
+  stopAdminAutoRefresh();
+  adminRefreshTimer = setInterval(()=>{
+    if(sessionStorage.getItem('hhr_admin_auth')==='true' && document.getElementById('admin').classList.contains('active')){
+      renderOrdersList();
+      renderNotifLog();
+      renderStorageReadout();
+    }
+  }, 1000);
+}
+function stopAdminAutoRefresh(){
+  if(adminRefreshTimer){ clearInterval(adminRefreshTimer); adminRefreshTimer = null; }
+}
+
+/* ---------- STORAGE USAGE READOUT ---------- */
+function renderStorageReadout(){
+  const el = document.getElementById('storageReadout');
+  if(!el) return;
+  const orders = DB.getOrders();
+  const ordersBytes = new Blob([JSON.stringify(orders)]).size;
+  const totalBytes = new Blob([JSON.stringify(localStorage)]).size;
+  const kb = (n)=> (n/1024).toFixed(1);
+  el.textContent = `${orders.length} orders on file · using ~${kb(totalBytes)} KB of your ~5,120 KB browser storage limit`;
+}
+
+/* ---------- INIT ---------- */
+renderNotifLog();
+</script>
+</body>
+</html>
